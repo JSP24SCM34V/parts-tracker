@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Parts Tracker — Inventory Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<style>
+:root{
+  --bg:#080a0f;--s1:#0e1118;--s2:#141720;--s3:#1c2030;--bd:#252c3d;
+  --acc:#e8a020;--acc2:#f0c060;--grn:#22c55e;--red:#ef4444;--ylw:#f59e0b;
+  --blu:#3b82f6;--tel:#14b8a6;
+  --t0:#ffffff;--t1:#c8d0e0;--t2:#6b7894;--t3:#3d4560;
+  --mono:'JetBrains Mono',monospace;--head:'Syne',sans-serif;--body:'Inter',sans-serif;
+  --r:10px;--sh:0 20px 60px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--t1);font-family:var(--body);}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--s1);}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:4px;}
+
+/* ── LOGIN ─────────────────────────────────────── */
+#loginScreen{position:fixed;inset:0;background:var(--bg);z-index:998;display:none;align-items:center;justify-content:center;padding:20px;}
+.login-wrap{display:grid;grid-template-columns:1fr 1fr;gap:0;width:800px;max-width:100%;background:var(--s1);border:1px solid var(--bd);border-radius:16px;overflow:hidden;box-shadow:var(--sh);}
+.login-left{background:linear-gradient(160deg,#1a2540 0%,#0a0f1e 100%);padding:48px;display:flex;flex-direction:column;justify-content:space-between;}
+.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:auto;}
+.l-hex{width:40px;height:40px;background:var(--acc);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;font-size:17px;}
+.l-brand-text .l-name{font-family:var(--head);font-size:18px;font-weight:800;color:var(--t0);}
+.l-brand-text .l-tag{font-family:var(--mono);font-size:10px;color:var(--t2);letter-spacing:.1em;text-transform:uppercase;margin-top:1px;}
+.login-hero{margin-top:auto;}
+.login-hero-title{font-family:var(--head);font-size:28px;font-weight:800;color:var(--t0);line-height:1.2;letter-spacing:-.02em;margin-bottom:10px;}
+.login-hero-title span{color:var(--acc);}
+.login-hero-sub{font-size:13px;color:var(--t2);line-height:1.6;}
+.login-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:28px;}
+.l-stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:12px;}
+.l-stat-val{font-family:var(--head);font-size:20px;font-weight:800;color:var(--acc);}
+.l-stat-lbl{font-size:11px;color:var(--t2);margin-top:2px;}
+.login-right{padding:48px;}
+.login-title{font-family:var(--head);font-size:20px;font-weight:800;color:var(--t0);margin-bottom:6px;letter-spacing:-.01em;}
+.login-sub{font-size:13px;color:var(--t2);margin-bottom:28px;}
+.role-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;}
+.rc{border:1px solid var(--bd);border-radius:10px;padding:14px;cursor:pointer;transition:all .2s;text-align:center;}
+.rc:hover{border-color:rgba(232,160,32,.4);}
+.rc.selected{border-color:var(--acc);background:rgba(232,160,32,.07);}
+.rc-icon{font-size:22px;margin-bottom:6px;}
+.rc-lbl{font-family:var(--head);font-size:12px;font-weight:700;color:var(--t0);letter-spacing:.03em;}
+.rc-desc{font-size:11px;color:var(--t2);margin-top:3px;}
+.fg{margin-bottom:16px;}
+.fl{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--t2);margin-bottom:6px;}
+.fi{width:100%;background:var(--s2);border:1px solid var(--bd);color:var(--t1);font-family:var(--body);font-size:14px;padding:11px 14px;border-radius:8px;outline:none;transition:border-color .2s;}
+.fi:focus{border-color:var(--acc);}
+.ferr{display:none;color:var(--red);font-size:12px;font-family:var(--mono);margin-bottom:12px;}
+.login-btn{width:100%;background:var(--acc);color:#000;border:none;padding:13px;border-radius:8px;font-family:var(--head);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.01em;}
+.login-btn:hover{background:var(--acc2);}
+.demo-hint{margin-top:16px;padding-top:14px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:11px;color:var(--t2);line-height:2;}
+.demo-hint span{color:var(--acc);}
+@media(max-width:640px){.login-wrap{grid-template-columns:1fr;}.login-left{display:none;}.login-right{padding:32px 24px;}}
+
+/* ── SHELL ─────────────────────────────────────── */
+#app{display:none;flex-direction:column;min-height:100vh;}
+#app.show{display:flex;}
+
+/* ── HEADER ────────────────────────────────────── */
+.topbar{background:var(--s1);border-bottom:1px solid var(--bd);height:52px;display:flex;align-items:center;padding:0 20px;gap:14px;position:sticky;top:0;z-index:100;}
+.tb-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.tb-hex{width:30px;height:30px;background:var(--acc);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;font-size:13px;}
+.tb-name{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t0);letter-spacing:.12em;text-transform:uppercase;}
+.tb-sub{font-family:var(--mono);font-size:9px;color:var(--t2);letter-spacing:.1em;text-transform:uppercase;margin-top:1px;}
+.tb-sep{width:1px;height:28px;background:var(--bd);flex-shrink:0;}
+.tb-right{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:nowrap;}
+.db-pill{display:flex;align-items:center;gap:6px;padding:4px 11px;border-radius:20px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;border:1px solid var(--bd);background:var(--s2);color:var(--t2);transition:all .2s;}
+.db-pill.live{border-color:var(--grn);color:var(--grn);background:rgba(34,197,94,.07);}
+.db-pill.local{border-color:var(--ylw);color:var(--ylw);background:rgba(245,158,11,.07);}
+.db-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+.db-pill.live .db-dot{animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.role-chip{padding:4px 10px;border-radius:6px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;}
+.role-chip.admin{background:rgba(232,160,32,.12);color:var(--acc);border:1px solid rgba(232,160,32,.3);}
+.role-chip.viewer{background:rgba(59,130,246,.1);color:var(--blu);border:1px solid rgba(59,130,246,.25);}
+.tb-btn{background:var(--s2);border:1px solid var(--bd);color:var(--t2);padding:5px 12px;border-radius:7px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.tb-btn:hover{border-color:var(--acc);color:var(--t0);}
+.tb-btn.danger:hover{border-color:var(--red);color:var(--red);}
+.bell-wrap{position:relative;cursor:pointer;}
+.bell-btn{width:34px;height:34px;background:var(--s2);border:1px solid var(--bd);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;transition:border-color .2s;}
+.bell-btn:hover{border-color:var(--acc);}
+.bell-count{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:9px;font-family:var(--mono);font-weight:700;min-width:16px;height:16px;border-radius:8px;display:none;align-items:center;justify-content:center;border:2px solid var(--bg);padding:0 3px;}
+.add-btn{background:var(--acc);color:#000;border:none;padding:7px 16px;border-radius:8px;font-family:var(--head);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.add-btn:hover{background:var(--acc2);}
+.add-btn.teal{background:var(--tel);color:#fff;}
+.add-btn.teal:hover{opacity:.85;}
+
+/* ── BANNERS ───────────────────────────────────── */
+.viewer-bar{background:rgba(59,130,246,.06);border-bottom:1px solid rgba(59,130,246,.15);padding:7px 24px;font-family:var(--mono);font-size:11px;color:var(--blu);display:none;}
+.viewer-bar.show{display:block;}
+
+/* ── TAB NAV ───────────────────────────────────── */
+.tab-nav{background:var(--s1);border-bottom:1px solid var(--bd);padding:0 20px;display:flex;gap:2px;}
+.tab-btn{padding:10px 18px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;color:var(--t2);background:none;border-top:none;border-left:none;border-right:none;transition:all .2s;display:flex;align-items:center;gap:7px;}
+.tab-btn:hover{color:var(--t1);}
+.tab-btn.active{color:var(--acc);border-bottom-color:var(--acc);}
+.tab-count{background:var(--s3);border:1px solid var(--bd);font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:10px;color:var(--t2);}
+.tab-btn.active .tab-count{background:rgba(232,160,32,.12);border-color:rgba(232,160,32,.25);color:var(--acc);}
+
+/* ── MAIN ──────────────────────────────────────── */
+main{padding:16px 20px;flex:1;}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+
+/* ── STAT CARDS ────────────────────────────────── */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;}
+.stat-card{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:16px 18px;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+.stat-card.c-blue::after{background:var(--blu);}
+.stat-card.c-red::after{background:var(--red);}
+.stat-card.c-yellow::after{background:var(--ylw);}
+.stat-card.c-green::after{background:var(--grn);}
+.stat-card.c-teal::after{background:var(--tel);}
+.stat-card.c-orange::after{background:var(--acc);}
+.s-label{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--t2);margin-bottom:10px;}
+.s-val{font-family:var(--mono);font-size:30px;font-weight:700;color:var(--t0);line-height:1;}
+.stat-card.c-red .s-val{color:var(--red);}
+.stat-card.c-yellow .s-val{color:var(--ylw);}
+.stat-card.c-green .s-val{color:var(--grn);}
+
+/* ── CONTROLS ──────────────────────────────────── */
+.ctrl-row{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:nowrap;}
+.search-box{position:relative;flex:1;min-width:0;}
+.search-box input{width:100%;background:var(--s1);border:1px solid var(--bd);color:var(--t1);font-family:var(--mono);font-size:11px;padding:7px 11px 7px 30px;border-radius:7px;outline:none;transition:border-color .2s;letter-spacing:.02em;height:34px;}
+.search-box input:focus{border-color:var(--acc);}
+.search-box input::placeholder{color:var(--t2);}
+.search-box::before{content:'⌕';position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--t2);font-size:15px;pointer-events:none;}
+.sel{background:var(--s1);border:1px solid var(--bd);color:var(--t1);font-family:var(--mono);font-size:11px;padding:0 10px;border-radius:7px;outline:none;cursor:pointer;transition:border-color .2s;flex:1;min-width:0;height:34px;}
+.sel:focus{border-color:var(--acc);}
+.sel option{background:var(--s1);}
+input[type=text],input[type=date],input[type=number],input[type=email],input[type=password],input[type=time],textarea{background:var(--s2);border:1px solid var(--bd);color:var(--t1);font-family:var(--mono);font-size:12px;padding:8px 11px;border-radius:7px;outline:none;width:100%;transition:border-color .2s;}
+input:focus,textarea:focus{border-color:var(--acc);}
+select{background:var(--s2);border:1px solid var(--bd);color:var(--t1);font-family:var(--mono);font-size:12px;padding:8px 11px;border-radius:7px;outline:none;width:100%;cursor:pointer;}
+select option{background:var(--s2);}
+
+/* ── TABLE ─────────────────────────────────────── */
+.tbl-wrap{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead{background:var(--s2);border-bottom:1px solid var(--bd);}
+th{padding:9px 12px;text-align:left;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--t2);font-weight:600;white-space:nowrap;cursor:pointer;user-select:none;}
+th:hover{color:var(--t1);}
+th.sa::after{content:' ↑';color:var(--acc);}
+th.sd::after{content:' ↓';color:var(--acc);}
+tbody tr{border-bottom:1px solid var(--bd);transition:background .15s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--s2);}
+td{padding:9px 12px;vertical-align:middle;}
+.pid{font-family:var(--mono);font-size:10px;color:var(--t3);letter-spacing:.04em;}
+.pname{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t0);letter-spacing:.02em;}
+.psub{display:block;font-size:11px;color:var(--t2);margin-top:1px;}
+.ctag{display:inline-block;background:rgba(59,130,246,.1);color:var(--blu);border:1px solid rgba(59,130,246,.2);padding:2px 8px;border-radius:4px;font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;}
+.mono{font-family:var(--mono);font-size:12px;}
+.status-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;}
+.status-badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;}
+.status-badge.ok{background:rgba(34,197,94,.1);color:var(--grn);border:1px solid rgba(34,197,94,.2);}
+.status-badge.soon{background:rgba(245,158,11,.1);color:var(--ylw);border:1px solid rgba(245,158,11,.2);}
+.status-badge.late{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2);}
+.days-lbl{display:block;font-family:var(--mono);font-size:10px;margin-top:2px;}
+.qty-badge{font-family:var(--head);font-size:15px;font-weight:800;color:var(--t0);}
+.qty-badge.low{color:var(--ylw);}
+.qty-badge.out{color:var(--red);}
+.loc-tag{display:inline-block;background:var(--s3);border:1px solid var(--bd);color:var(--t1);padding:2px 8px;border-radius:4px;font-family:var(--mono);font-size:10px;}
+.acts{display:flex;gap:4px;align-items:center;}
+.ab{width:28px;height:28px;border:1px solid var(--bd);background:transparent;color:var(--t2);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s;}
+.ab:hover{background:var(--s3);color:var(--t0);border-color:var(--acc);}
+.ab.del:hover{border-color:var(--red);color:var(--red);}
+.ab.mov:hover{border-color:var(--tel);color:var(--tel);}
+.ab.ntf:hover{border-color:var(--ylw);color:var(--ylw);}
+.empty{text-align:center;padding:60px 20px;color:var(--t2);}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+.empty-txt{font-family:var(--head);font-size:15px;color:var(--t2);}
+
+/* ── MODALS ────────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(4px);z-index:400;display:none;align-items:center;justify-content:center;padding:20px;}
+.overlay.open{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--bd);border-radius:14px;width:540px;max-width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--sh);animation:up .18s ease;}
+.modal.wide{width:660px;}
+.modal.sm{width:420px;}
+@keyframes up{from{transform:translateY(16px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.mh{padding:20px 24px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;}
+.mt{font-family:var(--head);font-size:14px;font-weight:800;color:var(--t0);letter-spacing:-.01em;}
+.mc{background:none;border:none;color:var(--t2);font-size:20px;cursor:pointer;padding:2px 6px;border-radius:4px;line-height:1;}
+.mc:hover{color:var(--t0);}
+.mb{padding:22px 24px;}
+.mf{padding:14px 24px;border-top:1px solid var(--bd);display:flex;gap:9px;justify-content:flex-end;background:var(--s2);}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+.fg2 .full{grid-column:1/-1;}
+.fl2{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--t2);margin-bottom:5px;}
+.fhint{font-size:11px;color:var(--t2);margin-top:3px;}
+.fgrp{display:flex;flex-direction:column;}
+.btn-cancel{background:transparent;border:1px solid var(--bd);color:var(--t2);padding:9px 18px;border-radius:8px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .15s;}
+.btn-cancel:hover{border-color:var(--t2);color:var(--t1);}
+.btn-save{background:var(--acc);border:none;color:#000;padding:9px 22px;border-radius:8px;font-family:var(--head);font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;}
+.btn-save:hover{background:var(--acc2);}
+.btn-save.teal{background:var(--tel);color:#fff;}
+.btn-save.teal:hover{opacity:.85;}
+.btn-danger{background:transparent;border:1px solid rgba(239,68,68,.3);color:var(--red);padding:9px 18px;border-radius:8px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .15s;}
+.btn-danger:hover{background:rgba(239,68,68,.08);}
+.info-banner{background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:14px;}
+.move-info{background:rgba(20,184,166,.07);border:1px solid rgba(20,184,166,.2);border-radius:8px;padding:11px 14px;font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:16px;}
+.move-info strong{color:var(--tel);}
+
+/* ── NOTIFY MODAL ──────────────────────────────── */
+.ntabs{display:flex;border-bottom:1px solid var(--bd);margin-bottom:16px;}
+.ntab{padding:9px 18px;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;color:var(--t2);transition:all .15s;}
+.ntab.active{color:var(--t0);border-bottom-color:var(--acc);}
+.npane{display:none;}
+.npane.active{display:block;}
+.msg-ta{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:12px;font-family:var(--mono);font-size:12px;line-height:1.75;color:var(--t1);resize:vertical;width:100%;outline:none;min-height:140px;}
+.msg-ta:focus{border-color:var(--acc);}
+.send-row{display:flex;gap:9px;justify-content:flex-end;margin-top:10px;}
+.btn-email{background:var(--blu);color:#fff;border:none;padding:9px 18px;border-radius:8px;font-family:var(--head);font-size:12px;font-weight:700;cursor:pointer;transition:opacity .15s;}
+.btn-slack{background:#e01e5a;color:#fff;border:none;padding:9px 18px;border-radius:8px;font-family:var(--head);font-size:12px;font-weight:700;cursor:pointer;transition:opacity .15s;}
+.btn-email:hover,.btn-slack:hover{opacity:.85;}
+
+/* ── AUTO-ALERT / CONTACTS ─────────────────────── */
+.cfg-sec{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:12px;}
+.cfg-title{font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t1);margin-bottom:12px;}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd);}
+.trow:last-child{border-bottom:none;}
+.trow-lbl{font-size:13px;color:var(--t1);}
+.trow-sub{font-size:11px;color:var(--t2);margin-top:1px;}
+.toggle{position:relative;width:38px;height:20px;flex-shrink:0;}
+.toggle input{display:none;}
+.tslider{position:absolute;inset:0;background:var(--bd);border-radius:20px;cursor:pointer;transition:.25s;}
+.tslider::after{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.25s;}
+.toggle input:checked + .tslider{background:var(--grn);}
+.toggle input:checked + .tslider::after{transform:translateX(18px);}
+.ssel{width:auto;min-width:130px;font-size:12px;padding:5px 8px;}
+.ct-row{display:grid;grid-template-columns:1fr 1.2fr .9fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd);}
+.ct-row:last-child{border-bottom:none;}
+.ct-hdr{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--t2);}
+.ct-hdr-row{display:grid;grid-template-columns:1fr 1.2fr .9fr auto;gap:8px;border-bottom:1px solid var(--bd);padding-bottom:8px;margin-bottom:4px;}
+.del-ct{background:none;border:none;color:var(--t2);cursor:pointer;font-size:14px;padding:2px 5px;border-radius:4px;}
+.del-ct:hover{color:var(--red);}
+.add-ct-btn{margin-top:12px;background:none;border:1px dashed var(--bd);color:var(--t2);padding:8px;border-radius:8px;width:100%;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .15s;}
+.add-ct-btn:hover{border-color:var(--acc);color:var(--acc);}
+
+/* ── NOTIF PANEL ───────────────────────────────── */
+.notif-panel{position:fixed;top:63px;right:16px;width:360px;background:var(--s1);border:1px solid var(--bd);border-radius:12px;z-index:300;display:none;box-shadow:var(--sh);overflow:hidden;}
+.notif-panel.open{display:block;}
+.np-head{padding:12px 16px;border-bottom:1px solid var(--bd);font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);display:flex;align-items:center;justify-content:space-between;}
+.np-list{max-height:360px;overflow-y:auto;}
+.np-item{padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;gap:10px;align-items:flex-start;}
+.np-dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.np-dot.late{background:var(--red);}
+.np-dot.soon{background:var(--ylw);}
+.np-name{font-size:13px;font-weight:500;color:var(--t0);}
+.np-meta{font-family:var(--mono);font-size:10px;color:var(--t2);margin-top:2px;line-height:1.5;}
+.np-acts{display:flex;gap:5px;margin-top:7px;}
+.np-btn{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-family:var(--mono);font-size:9px;font-weight:600;cursor:pointer;border:1px solid;transition:all .15s;}
+.np-btn.em{background:rgba(59,130,246,.1);color:var(--blu);border-color:rgba(59,130,246,.3);}
+.np-btn.sl{background:rgba(224,30,90,.1);color:#e01e5a;border-color:rgba(224,30,90,.3);}
+.no-alerts{padding:28px 16px;text-align:center;color:var(--t2);font-size:13px;}
+
+/* ── FIREBASE SETUP MODAL (in-app) ─────────────── */
+.fb-steps{max-height:52vh;overflow-y:auto;margin-bottom:20px;padding-right:4px;}
+.fb-step{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--bd);}
+.fb-step:last-child{border-bottom:none;}
+.fb-num{width:26px;height:26px;border-radius:50%;background:rgba(232,160,32,.12);border:1px solid rgba(232,160,32,.3);color:var(--acc);font-family:var(--mono);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.fb-stitle{font-family:var(--head);font-size:13px;font-weight:700;color:var(--t0);margin-bottom:4px;}
+.fb-sbody{font-size:12px;color:var(--t2);line-height:1.8;}
+.fb-sbody a{color:var(--acc);text-decoration:none;}
+.fb-sbody a:hover{text-decoration:underline;}
+.fb-code{background:var(--s3);border:1px solid var(--bd);border-left:3px solid var(--acc);border-radius:6px;padding:7px 11px;font-family:var(--mono);font-size:11px;color:var(--acc2);margin:6px 0;word-break:break-all;}
+.fb-fields{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:18px;}
+.fb-result{padding:9px 13px;border-radius:7px;font-family:var(--mono);font-size:12px;margin-top:12px;display:none;}
+.fb-result.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:var(--grn);}
+.fb-result.fail{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--red);}
+
+/* ── TOAST ─────────────────────────────────────── */
+.toast-c{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{padding:10px 16px;border-radius:8px;font-family:var(--mono);font-size:11px;letter-spacing:.03em;border:1px solid;animation:tin .2s ease;box-shadow:var(--sh);max-width:300px;}
+.toast.def{background:var(--s1);border-color:var(--bd);color:var(--t1);}
+.toast.ok{background:rgba(34,197,94,.1);border-color:var(--grn);color:var(--grn);}
+.toast.error{background:rgba(239,68,68,.1);border-color:var(--red);color:var(--red);}
+.toast.warn{background:rgba(245,158,11,.1);border-color:var(--ylw);color:var(--ylw);}
+.toast.fire{background:rgba(232,160,32,.1);border-color:var(--acc);color:var(--acc);}
+@keyframes tin{from{transform:translateX(16px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@media(max-width:768px){.stat-grid{grid-template-columns:1fr 1fr;}.tb-right{gap:5px;}}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     FIREBASE FIRST-RUN SETUP WIZARD
+═══════════════════════════════════════════════ -->
+
+
+<!-- ═══════════════════════════════════════════════
+     LOGIN
+═══════════════════════════════════════════════ -->
+<div id="loginScreen" style="display:flex;position:fixed;inset:0;background:var(--bg);z-index:998;align-items:center;justify-content:center;padding:20px;">
+  <div class="login-wrap">
+    <div class="login-left">
+      <div class="login-brand">
+        <div class="l-hex">⬡</div>
+        <div class="l-brand-text">
+          <div class="l-name">PartsTracker</div>
+          <div class="l-tag">Inventory Management</div>
+        </div>
+      </div>
+      <div class="login-hero">
+        <div class="login-hero-title">Track parts.<br>Manage <span>stock.</span><br>Stay on top.</div>
+        <div class="login-hero-sub">Real-time shared inventory for your whole team. On Order tracking with delivery alerts, In Stock management with location tracking.</div>
+        <div class="login-stats">
+          <div class="l-stat"><div class="l-stat-val">2</div><div class="l-stat-lbl">Live tabs</div></div>
+          <div class="l-stat"><div class="l-stat-val">∞</div><div class="l-stat-lbl">Team members</div></div>
+          <div class="l-stat"><div class="l-stat-val">🔥</div><div class="l-stat-lbl">Firebase sync</div></div>
+          <div class="l-stat"><div class="l-stat-val">Free</div><div class="l-stat-lbl">Forever</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="login-right">
+      <div class="login-title">Welcome back</div>
+      <div class="login-sub">Sign in to access your inventory dashboard.</div>
+      <div class="role-row">
+        <div class="rc selected" id="rcAdmin" onclick="pickRole('admin')">
+          <div class="rc-icon">🔐</div>
+          <div class="rc-lbl">Admin</div>
+          <div class="rc-desc">Full access</div>
+        </div>
+        <div class="rc" id="rcViewer" onclick="pickRole('viewer')">
+          <div class="rc-icon">👁</div>
+          <div class="rc-lbl">Viewer</div>
+          <div class="rc-desc">Read only</div>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">Username</label><input class="fi" type="text" id="lUser" placeholder="Enter username" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="fg"><label class="fl">Password</label><input class="fi" type="password" id="lPass" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="ferr" id="lErr">Incorrect username or password.</div>
+      <button class="login-btn" onclick="doLogin()">Sign In →</button>
+      <div class="demo-hint">Admin → <span>admin / admin123</span><br>Viewer → <span style="color:var(--blu)">viewer / view123</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     APP SHELL
+═══════════════════════════════════════════════ -->
+<div id="app">
+  <!-- VIEWER BANNER -->
+  <div class="viewer-bar" id="viewerBar">👁 Signed in as Viewer — read-only access. Contact your admin to make changes.</div>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="tb-brand">
+      <div class="tb-hex">⬡</div>
+      <div>
+        <div class="tb-name">Parts Tracker</div>
+        <div class="tb-sub">Inventory Management</div>
+      </div>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="db-pill local" id="dbPill" onclick="openFbModal()">
+      <span class="db-dot"></span>
+      <span id="dbLbl">Local Only</span>
+    </div>
+    <div class="tb-right">
+      <div class="role-chip admin" id="roleBadge">🔐 Admin</div>
+      <button class="tb-btn danger" onclick="doLogout()">Sign Out</button>
+      <div class="db-pill" id="autoPillBtn" onclick="openAutoConfig()" style="cursor:pointer;" title="Auto-Alerts">
+        <span class="db-dot" style="background:var(--t2);"></span>
+        <span id="autoPillLbl">Auto Off</span>
+      </div>
+      <button class="tb-btn" onclick="openContacts()" id="btnContacts">👥 Contacts</button>
+      <div class="bell-wrap" onclick="toggleBell()">
+        <div class="bell-btn">🔔</div>
+        <div class="bell-count" id="bellCount">0</div>
+      </div>
+      <button class="add-btn admin-only" id="btnAdd" onclick="addMain()">+ Add Part</button>
+    </div>
+  </header>
+
+  <!-- TAB NAV -->
+  <div class="tab-nav">
+    <button class="tab-btn active" id="tabOrder" onclick="switchTab('order')">
+      📦 On Order <span class="tab-count" id="cntOrder">0</span>
+    </button>
+    <button class="tab-btn" id="tabStock" onclick="switchTab('stock')">
+      🏪 In Stock <span class="tab-count" id="cntStock">0</span>
+    </button>
+  </div>
+
+  <!-- ALERT PANEL -->
+  <div class="notif-panel" id="notifPanel">
+    <div class="np-head">Delivery Alerts <span id="npCount" style="color:var(--acc);font-size:10px;"></span></div>
+    <div class="np-list" id="npList"></div>
+  </div>
+
+  <main>
+    <!-- ON ORDER TAB -->
+    <div class="tab-pane active" id="paneOrder">
+      <div class="stat-grid">
+        <div class="stat-card c-blue"><div class="s-label">Total On Order</div><div class="s-val" id="stTotal">0</div></div>
+        <div class="stat-card c-red"><div class="s-label">Overdue</div><div class="s-val" id="stLate">0</div></div>
+        <div class="stat-card c-yellow"><div class="s-label">Due Within 3 Days</div><div class="s-val" id="stSoon">0</div></div>
+        <div class="stat-card c-green"><div class="s-label">On Track</div><div class="s-val" id="stOk">0</div></div>
+      </div>
+      <div class="ctrl-row">
+        <div class="search-box"><input type="text" id="srchOrder" placeholder="Search parts, supplier…" oninput="renderOrders()"></div>
+        <select class="sel" id="fltrSt" onchange="renderOrders()">
+          <option value="">All Statuses</option>
+          <option value="late">Overdue</option>
+          <option value="soon">Due Soon</option>
+          <option value="ok">On Track</option>
+        </select>
+        <select class="sel" id="fltrTyp" onchange="renderOrders()"><option value="">All Cable Types</option></select>
+        <button class="tb-btn" onclick="loadAll()" style="height:34px;white-space:nowrap;flex-shrink:0;">🔄 Refresh</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th onclick="oSort('id')">ID</th>
+            <th onclick="oSort('partName')">Part Name</th>
+            <th onclick="oSort('cableType')">Cable Type</th>
+            <th onclick="oSort('length')">Length</th>
+            <th onclick="oSort('qty')">Qty</th>
+            <th onclick="oSort('orderedDate')">Ordered</th>
+            <th onclick="oSort('expectedDate')">Expected</th>
+            <th onclick="oSort('orderedBy')">Ordered By</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr></thead>
+          <tbody id="orderBody"></tbody>
+        </table>
+        <div id="orderEmpty" class="empty" style="display:none"><div class="empty-icon">📦</div><div class="empty-txt">No parts on order. Click "+ Add Part" to get started.</div></div>
+      </div>
+    </div>
+
+    <!-- IN STOCK TAB -->
+    <div class="tab-pane" id="paneStock">
+      <div class="stat-grid">
+        <div class="stat-card c-teal"><div class="s-label">Total Items</div><div class="s-val" id="stStkTotal">0</div></div>
+        <div class="stat-card c-yellow"><div class="s-label">Low Stock (qty ≤ 2)</div><div class="s-val" id="stStkLow">0</div></div>
+        <div class="stat-card c-orange"><div class="s-label">Locations</div><div class="s-val" id="stStkLoc">0</div></div>
+        <div class="stat-card c-green"><div class="s-label">Cable Types</div><div class="s-val" id="stStkType">0</div></div>
+      </div>
+      <div class="ctrl-row">
+        <div class="search-box"><input type="text" id="srchStock" placeholder="Search stock, location…" oninput="renderStock()"></div>
+        <select class="sel" id="fltrStkTyp" onchange="renderStock()"><option value="">All Cable Types</option></select>
+        <select class="sel" id="fltrStkLoc" onchange="renderStock()"><option value="">All Locations</option></select>
+        <button class="add-btn teal admin-only" onclick="openStockModal(null)" style="height:34px;flex-shrink:0;">+ Add Stock</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th onclick="sSort('id')">ID</th>
+            <th onclick="sSort('partName')">Part Name</th>
+            <th onclick="sSort('cableType')">Cable Type</th>
+            <th onclick="sSort('length')">Length</th>
+            <th onclick="sSort('qty')">Qty</th>
+            <th onclick="sSort('location')">Location / Bin</th>
+            <th onclick="sSort('addedDate')">Date Added</th>
+            <th onclick="sSort('addedBy')">Added By</th>
+            <th>Actions</th>
+          </tr></thead>
+          <tbody id="stockBody"></tbody>
+        </table>
+        <div id="stockEmpty" class="empty" style="display:none"><div class="empty-icon">🏪</div><div class="empty-txt">No items in stock. Use "Move to Stock" from On Order, or add directly.</div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ═════ ON ORDER MODAL ═════ -->
+<div class="overlay" id="orderOverlay" onclick="hOvr(event,'orderOverlay')">
+  <div class="modal"><div class="mh"><div class="mt" id="orderModalTitle">Add On-Order Part</div><button class="mc" onclick="closeOrderModal()">✕</button></div>
+  <div class="mb"><div class="fg2">
+    <div class="fgrp full"><label class="fl2">Part Name *</label><input type="text" id="fPN" placeholder="e.g. Main Power Cable"></div>
+    <div class="fgrp"><label class="fl2">Cable Type *</label>
+      <select id="fCT"><option value="">Select…</option><option>Coaxial</option><option>Ethernet</option><option>Fiber Optic</option><option>Power</option><option>Control</option><option>Signal</option><option>Data</option><option value="Custom">Custom…</option></select>
+    </div>
+    <div class="fgrp"><label class="fl2">Custom Type</label><input type="text" id="fCTC" placeholder="If Custom selected"></div>
+    <div class="fgrp"><label class="fl2">Length</label><input type="text" id="fLen" placeholder="e.g. 25m, 50ft"></div>
+    <div class="fgrp"><label class="fl2">Quantity *</label><input type="number" id="fQty" min="1" placeholder="1"></div>
+    <div class="fgrp"><label class="fl2">Ordered Date *</label><input type="date" id="fOD"></div>
+    <div class="fgrp"><label class="fl2">Expected Date *</label><input type="date" id="fED"></div>
+    <div class="fgrp"><label class="fl2">Ordered By *</label><input type="text" id="fOB" placeholder="Name / dept" oninput="autoFill()"></div>
+    <div class="fgrp"><label class="fl2">Contact Email</label><input type="email" id="fEM" placeholder="person@company.com"><span class="fhint">Auto-filled from Contacts</span></div>
+    <div class="fgrp"><label class="fl2">Slack ID</label><input type="text" id="fSL" placeholder="@username"><span class="fhint">Auto-filled from Contacts</span></div>
+    <div class="fgrp"><label class="fl2">Supplier</label><input type="text" id="fSup" placeholder="Supplier name"></div>
+    <div class="fgrp"><label class="fl2">PO Number</label><input type="text" id="fPO" placeholder="PO-0001"></div>
+    <div class="fgrp full"><label class="fl2">Notes</label><textarea id="fNote" rows="2" placeholder="Additional notes…" style="resize:vertical"></textarea></div>
+  </div></div>
+  <div class="mf"><button class="btn-cancel" onclick="closeOrderModal()">Cancel</button><button class="btn-save" onclick="saveOrder()">Save Part</button></div>
+  </div>
+</div>
+
+<!-- ═════ IN STOCK MODAL ═════ -->
+<div class="overlay" id="stockOverlay" onclick="hOvr(event,'stockOverlay')">
+  <div class="modal"><div class="mh"><div class="mt" id="stockModalTitle">Add Stock Item</div><button class="mc" onclick="closeStockModal()">✕</button></div>
+  <div class="mb"><div class="fg2">
+    <div class="fgrp full"><label class="fl2">Part Name *</label><input type="text" id="sfPN" placeholder="e.g. Cat6 Ethernet Roll"></div>
+    <div class="fgrp"><label class="fl2">Cable Type *</label>
+      <select id="sfCT"><option value="">Select…</option><option>Coaxial</option><option>Ethernet</option><option>Fiber Optic</option><option>Power</option><option>Control</option><option>Signal</option><option>Data</option><option value="Custom">Custom…</option></select>
+    </div>
+    <div class="fgrp"><label class="fl2">Custom Type</label><input type="text" id="sfCTC" placeholder="If Custom selected"></div>
+    <div class="fgrp"><label class="fl2">Length</label><input type="text" id="sfLen" placeholder="e.g. 50m, 100ft"></div>
+    <div class="fgrp"><label class="fl2">Quantity *</label><input type="number" id="sfQty" min="0" placeholder="0"></div>
+    <div class="fgrp"><label class="fl2">Location / Bin *</label><input type="text" id="sfLoc" placeholder="e.g. Shelf A2, Bay 3, Drawer B"></div>
+    <div class="fgrp"><label class="fl2">Supplier</label><input type="text" id="sfSup" placeholder="Supplier name"></div>
+    <div class="fgrp"><label class="fl2">Part / Ref Number</label><input type="text" id="sfPNo" placeholder="Manufacturer part no."></div>
+    <div class="fgrp"><label class="fl2">Added By</label><input type="text" id="sfAB" placeholder="Your name"></div>
+    <div class="fgrp"><label class="fl2">Date Added</label><input type="date" id="sfAD"></div>
+    <div class="fgrp full"><label class="fl2">Notes / Condition</label><textarea id="sfNote" rows="2" placeholder="Condition, source, any notes…" style="resize:vertical"></textarea></div>
+  </div></div>
+  <div class="mf"><button class="btn-cancel" onclick="closeStockModal()">Cancel</button><button class="btn-save teal" onclick="saveStock()">Save to Stock</button></div>
+  </div>
+</div>
+
+<!-- ═════ MOVE TO STOCK MODAL ═════ -->
+<div class="overlay" id="moveOverlay" onclick="hOvr(event,'moveOverlay')">
+  <div class="modal sm"><div class="mh"><div class="mt" style="color:var(--tel)">📦 → 🏪 Move to In Stock</div><button class="mc" onclick="closeMoveModal()">✕</button></div>
+  <div class="mb">
+    <div class="move-info">Moving <strong id="movePartName">—</strong> from <span style="color:var(--acc)">On Order</span> to <span style="color:var(--tel)">In Stock</span>. This removes it from the orders list.</div>
+    <div class="fg2">
+      <div class="fgrp"><label class="fl2">Qty Received *</label><input type="number" id="mQty" min="1" placeholder="1"></div>
+      <div class="fgrp"><label class="fl2">Location / Bin *</label><input type="text" id="mLoc" placeholder="e.g. Shelf A2"></div>
+      <div class="fgrp"><label class="fl2">Received By</label><input type="text" id="mBy" placeholder="Your name"></div>
+      <div class="fgrp"><label class="fl2">Date Received</label><input type="date" id="mDate"></div>
+      <div class="fgrp full"><label class="fl2">Notes / Condition</label><textarea id="mNote" rows="2" placeholder="Condition, packaging notes…" style="resize:vertical"></textarea></div>
+    </div>
+  </div>
+  <div class="mf"><button class="btn-cancel" onclick="closeMoveModal()">Cancel</button><button class="btn-save teal" onclick="doMove()">Move to Stock ✓</button></div>
+  </div>
+</div>
+
+<!-- ═════ NOTIFY MODAL ═════ -->
+<div class="overlay" id="notifyOverlay" onclick="hOvr(event,'notifyOverlay')">
+  <div class="modal wide"><div class="mh"><div class="mt" id="notifyTitle">Send Notification</div><button class="mc" onclick="closeNotify()">✕</button></div>
+  <div class="mb">
+    <div class="ntabs">
+      <div class="ntab active" id="nt-email" onclick="switchNTab('email')">📧 Email</div>
+      <div class="ntab" id="nt-slack" onclick="switchNTab('slack')">💬 Slack</div>
+    </div>
+    <div class="npane active" id="np-email">
+      <div class="info-banner">Clicking <strong>Open in Mail Client</strong> launches your email app with this pre-filled.</div>
+      <div class="fgrp" style="margin-bottom:10px"><label class="fl2">To</label><input type="email" id="nTo"></div>
+      <div class="fgrp" style="margin-bottom:10px"><label class="fl2">Subject</label><input type="text" id="nSubj"></div>
+      <div class="fgrp"><label class="fl2">Message</label><textarea class="msg-ta" id="nBody" rows="8"></textarea></div>
+      <div class="send-row"><button class="btn-cancel" onclick="copyMsg('email')">📋 Copy</button><button class="btn-email" onclick="sendEmail()">📧 Open Mail</button></div>
+    </div>
+    <div class="npane" id="np-slack">
+      <div class="info-banner">Paste a <strong>Slack Webhook URL</strong> to send directly, or copy the message.</div>
+      <div class="fgrp" style="margin-bottom:10px"><label class="fl2">Webhook URL</label><input type="text" id="nWH" placeholder="https://hooks.slack.com/services/…"></div>
+      <div class="fgrp" style="margin-bottom:10px"><label class="fl2">Target (@user or #channel)</label><input type="text" id="nTgt"></div>
+      <div class="fgrp"><label class="fl2">Message</label><textarea class="msg-ta" id="nSlBody" rows="8"></textarea></div>
+      <div class="send-row"><button class="btn-cancel" onclick="copyMsg('slack')">📋 Copy</button><button class="btn-slack" onclick="sendSlack()">💬 Send Slack</button></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ═════ AUTO-ALERT MODAL ═════ -->
+<div class="overlay" id="autoOverlay" onclick="hOvr(event,'autoOverlay')">
+  <div class="modal"><div class="mh"><div class="mt">⚡ Auto-Alert Engine</div><button class="mc" onclick="closeAutoConfig()">✕</button></div>
+  <div class="mb">
+    <div class="info-banner">Checks all On Order parts on a schedule. Overdue / due-soon parts trigger email and/or Slack <strong>once per day per part</strong>.</div>
+    <div class="cfg-sec"><div class="cfg-title">Engine</div>
+      <div class="trow"><div><div class="trow-lbl">Enable Auto-Alerts</div></div><label class="toggle"><input type="checkbox" id="cfgOn"><span class="tslider"></span></label></div>
+      <div class="trow"><div><div class="trow-lbl">Check Interval</div></div><select class="sel ssel" id="cfgInt"><option value="1">Every 1 min (demo)</option><option value="60" selected>Every 1 hour</option><option value="360">Every 6 hours</option><option value="1440">Once a day</option></select></div>
+      <div class="trow"><div><div class="trow-lbl">Alert Threshold</div><div class="trow-sub">Alert when expected date is within N days</div></div><select class="sel ssel" id="cfgThr"><option value="1">1 day</option><option value="2">2 days</option><option value="3" selected>3 days</option><option value="5">5 days</option><option value="7">7 days</option></select></div>
+    </div>
+    <div class="cfg-sec"><div class="cfg-title">📧 Email</div>
+      <div class="trow"><div><div class="trow-lbl">Send Email Alerts</div></div><label class="toggle"><input type="checkbox" id="cfgEM" checked><span class="tslider"></span></label></div>
+      <div class="trow"><div><div class="trow-lbl">Overdue only (skip due-soon)</div></div><label class="toggle"><input type="checkbox" id="cfgEMO"><span class="tslider"></span></label></div>
+    </div>
+    <div class="cfg-sec"><div class="cfg-title">💬 Slack</div>
+      <div class="trow"><div><div class="trow-lbl">Send Slack Alerts</div></div><label class="toggle"><input type="checkbox" id="cfgSL" checked><span class="tslider"></span></label></div>
+      <div class="fgrp" style="padding:10px 0 4px"><label class="fl2">Webhook URL</label><input type="text" id="cfgWH" placeholder="https://hooks.slack.com/services/…"></div>
+    </div>
+    <div class="cfg-sec"><div class="cfg-title">🔕 Quiet Hours</div>
+      <div class="trow"><div><div class="trow-lbl">Enable Quiet Hours</div></div><label class="toggle"><input type="checkbox" id="cfgQ"><span class="tslider"></span></label></div>
+      <div style="display:flex;gap:14px;padding:10px 0 4px;flex-wrap:wrap;">
+        <div class="fgrp" style="flex:1;min-width:90px"><label class="fl2">From</label><input type="time" id="cfgQF" value="20:00"></div>
+        <div class="fgrp" style="flex:1;min-width:90px"><label class="fl2">Until</label><input type="time" id="cfgQU" value="08:00"></div>
+      </div>
+    </div>
+  </div>
+  <div class="mf"><button class="btn-cancel" onclick="closeAutoConfig()">Cancel</button><button class="btn-save" onclick="saveAutoConfig()">Save &amp; Apply</button></div>
+  </div>
+</div>
+
+<!-- ═════ CONTACTS MODAL ═════ -->
+<div class="overlay" id="contactsOverlay" onclick="hOvr(event,'contactsOverlay')">
+  <div class="modal wide"><div class="mh"><div class="mt">👥 Contact Book</div><button class="mc" onclick="closeContacts()">✕</button></div>
+  <div class="mb">
+    <p style="font-size:13px;color:var(--t2);margin-bottom:16px;">Contacts auto-fill Email and Slack ID when you type a matching name in "Ordered By".</p>
+    <div class="ct-hdr-row"><span class="ct-hdr">Name</span><span class="ct-hdr">Email</span><span class="ct-hdr">Slack ID</span><span></span></div>
+    <div id="ctList"></div>
+    <button class="add-ct-btn" onclick="addCtRow()">+ Add Contact</button>
+    <hr style="border:none;border-top:1px solid var(--bd);margin:16px 0;">
+    <div style="font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--t2);margin-bottom:10px;">Global Slack Webhook</div>
+    <div class="fgrp"><input type="text" id="gWH" placeholder="https://hooks.slack.com/services/…"><span class="fhint">Saved globally — pre-fills all Slack notification windows</span></div>
+  </div>
+  <div class="mf"><button class="btn-cancel" onclick="closeContacts()">Cancel</button><button class="btn-save" onclick="saveContacts()">Save Contacts</button></div>
+  </div>
+</div>
+
+<!-- ═════ FIREBASE SETTINGS MODAL (in-app) ═════ -->
+<div class="overlay" id="fbOverlay" onclick="hOvr(event,'fbOverlay')">
+  <div class="modal wide">
+    <div class="mh" style="background:linear-gradient(135deg,#1a2040,#0e1525);border-radius:14px 14px 0 0;">
+      <div>
+        <div class="mt" style="color:var(--acc);font-size:15px;">🔥 Firebase Database Setup</div>
+        <div style="font-size:12px;color:var(--t2);margin-top:3px;">Connect once — everyone on your team shares the same live data automatically</div>
+      </div>
+      <button class="mc" onclick="closeFbModal()">✕</button>
+    </div>
+    <div class="mb">
+      <!-- Status banner -->
+      <div id="fbStatusBanner" style="display:flex;align-items:center;gap:10px;padding:11px 15px;border-radius:9px;margin-bottom:20px;font-size:12px;border:1px solid var(--bd);background:var(--s2);">
+        <span id="fbStatusDot" style="width:8px;height:8px;border-radius:50%;background:var(--t2);flex-shrink:0;"></span>
+        <span id="fbStatusText" style="color:var(--t2);">Not connected — using browser storage only</span>
+      </div>
+
+      <!-- Two column layout: guide + fields -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+        <!-- LEFT: Step-by-step guide -->
+        <div>
+          <div style="font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--t2);margin-bottom:14px;">How to get your credentials</div>
+          <div style="display:flex;flex-direction:column;gap:0;">
+
+            <div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd);">
+              <div style="width:24px;height:24px;border-radius:50%;background:rgba(232,160,32,.15);border:1px solid rgba(232,160,32,.3);color:var(--acc);font-family:var(--mono);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">1</div>
+              <div>
+                <div style="font-family:var(--head);font-size:12px;font-weight:700;color:var(--t0);margin-bottom:3px;">Create Firebase project</div>
+                <div style="font-size:11px;color:var(--t2);line-height:1.7;">Go to <a href="https://console.firebase.google.com" target="_blank" style="color:var(--acc);">console.firebase.google.com</a> → Add project → name it anything → Create project</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd);">
+              <div style="width:24px;height:24px;border-radius:50%;background:rgba(232,160,32,.15);border:1px solid rgba(232,160,32,.3);color:var(--acc);font-family:var(--mono);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">2</div>
+              <div>
+                <div style="font-family:var(--head);font-size:12px;font-weight:700;color:var(--t0);margin-bottom:3px;">Create Realtime Database</div>
+                <div style="font-size:11px;color:var(--t2);line-height:1.7;">Left sidebar → <strong style="color:var(--t1)">Build → Realtime Database → Create Database</strong> → choose region → <strong style="color:var(--t1)">Start in test mode</strong> → Enable<br><br>Your <strong style="color:var(--acc)">Database URL</strong> appears at the top of that page</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd);">
+              <div style="width:24px;height:24px;border-radius:50%;background:rgba(232,160,32,.15);border:1px solid rgba(232,160,32,.3);color:var(--acc);font-family:var(--mono);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">3</div>
+              <div>
+                <div style="font-family:var(--head);font-size:12px;font-weight:700;color:var(--t0);margin-bottom:3px;">Get API Key</div>
+                <div style="font-size:11px;color:var(--t2);line-height:1.7;">⚙️ gear → <strong style="color:var(--t1)">Project settings</strong> → scroll to <strong style="color:var(--t1)">Your apps</strong> → click <strong style="color:var(--t1)">&lt;/&gt;</strong> → Register app → copy <strong style="color:var(--acc)">apiKey</strong> from the config shown</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;padding:12px 0;">
+              <div style="width:24px;height:24px;border-radius:50%;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:var(--grn);font-family:var(--mono);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">4</div>
+              <div>
+                <div style="font-family:var(--head);font-size:12px;font-weight:700;color:var(--t0);margin-bottom:3px;">Paste & connect — done</div>
+                <div style="font-size:11px;color:var(--t2);line-height:1.7;">Paste both values on the right → Test → Save. Share your hosted URL — <strong style="color:var(--t1)">everyone connects automatically, no setup needed</strong></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- RIGHT: Connection fields -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--t2);margin-bottom:0;">Your Firebase credentials</div>
+
+          <div class="fgrp">
+            <label class="fl2">Database URL <span style="color:var(--red)">*</span></label>
+            <input type="text" id="fbUrl" placeholder="https://your-project-default-rtdb.firebaseio.com/">
+            <span class="fhint" style="font-size:11px;color:var(--t2);margin-top:4px;">From: Realtime Database page → URL at the top</span>
+          </div>
+
+          <div class="fgrp">
+            <label class="fl2">API Key <span style="color:var(--red)">*</span></label>
+            <input type="text" id="fbKey" placeholder="AIzaSyAbc123...">
+            <span class="fhint" style="font-size:11px;color:var(--t2);margin-top:4px;">From: ⚙️ Project Settings → Your apps → Web config → apiKey</span>
+          </div>
+
+          <div id="fbResult" class="fb-result" style="display:none;"></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="testFb()" style="flex:1;background:none;border:1px solid rgba(232,160,32,.4);color:var(--acc);padding:9px 14px;border-radius:8px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .15s;" onmouseover="this.style.background='rgba(232,160,32,.08)'" onmouseout="this.style.background='none'">🔌 Test Connection</button>
+            <button onclick="saveFb()" style="flex:1;background:var(--acc);color:#000;border:none;padding:9px 14px;border-radius:8px;font-family:var(--head);font-size:12px;font-weight:700;cursor:pointer;transition:opacity .15s;" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">Save &amp; Connect →</button>
+          </div>
+
+          <div style="padding-top:10px;border-top:1px solid var(--bd);">
+            <div style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--t2);margin-bottom:10px;">Current Status</div>
+            <div style="font-size:12px;color:var(--t2);line-height:1.8;" id="fbCurrentStatus">No database configured. Data saved to browser only.</div>
+            <button onclick="disconnectFb()" style="margin-top:10px;background:none;border:1px solid rgba(239,68,68,.25);color:var(--red);padding:7px 14px;border-radius:7px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .15s;" onmouseover="this.style.background='rgba(239,68,68,.07)'" onmouseout="this.style.background='none'">Disconnect Firebase</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="toast-c" id="toastC"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════
+const USERS = { admin:{pw:'admin123',role:'admin'}, viewer:{pw:'view123',role:'viewer'} };
+let role = null;
+
+function pickRole(r){
+  document.getElementById('rcAdmin').classList.toggle('selected',r==='admin');
+  document.getElementById('rcViewer').classList.toggle('selected',r==='viewer');
+}
+function doLogin(){
+  const u=gv('lUser').trim().toLowerCase(), p=gv('lPass');
+  const m=USERS[u];
+  if(!m||m.pw!==p){show('lErr');sv('lPass','');return;}
+  hide('lErr'); role=m.role;
+  hide('loginScreen');
+  show('app','flex');
+  applyRole(); loadAll();
+}
+function doLogout(){
+  role=null; stopAuto();
+  sv('lUser',''); sv('lPass','');
+  hide('lErr'); pickRole('admin');
+  hide('app');
+  show('loginScreen','flex');
+}
+function applyRole(){
+  const isA=role==='admin';
+  const b=document.getElementById('roleBadge');
+  b.className='role-chip '+(isA?'admin':'viewer');
+  b.textContent=isA?'🔐 Admin':'👁 Viewer';
+  document.getElementById('viewerBar').classList.toggle('show',!isA);
+  document.querySelectorAll('.admin-only').forEach(el=>el.style.display=isA?'':'none');
+}
+function guardAdmin(){if(role!=='admin'){toast('Read-only — contact your admin','error');return false;}return true;}
+
+// ═══════════════════════════════════════════════════
+// FIREBASE
+// ═══════════════════════════════════════════════════
+let _db=null, fbConfig={};
+
+function getFbConfig(){
+  const saved=JSON.parse(localStorage.getItem('fbConfig')||'{}');
+  return saved;
+}
+
+function initFb(){
+  fbConfig=getFbConfig();
+  if(!fbConfig.url||!fbConfig.key){setDbState(false);return;}
+  try{
+    if(firebase.apps.length){
+      firebase.apps.forEach(a=>{try{a.delete();}catch(e){}});
+    }
+    firebase.initializeApp({
+      apiKey: fbConfig.key,
+      databaseURL: fbConfig.url,
+      projectId: 'parts-tracker',
+      appId: '1:0:web:0'
+    });
+    _db=firebase.database();
+    setDbState(true);
+  }catch(e){
+    console.error('Firebase init:',e);
+    setDbState(false);
+  }
+}
+
+function setDbState(live){
+  const pill=document.getElementById('dbPill');
+  const lbl=document.getElementById('dbLbl');
+  if(live){pill.className='db-pill live';lbl.textContent='Firebase Live';}
+  else{pill.className='db-pill local';lbl.textContent='Local Storage';}
+}
+
+async function dbSave(key,arr){
+  // Always save to localStorage as backup
+  localStorage.setItem(key,JSON.stringify(arr));
+  if(!_db)return;
+  const obj={};
+  arr.forEach(item=>{if(item&&item.id)obj[item.id]=item;});
+  try{await _db.ref(key).set(obj);}
+  catch(e){console.error('Firebase save:',e);toast('Sync error — saved locally','warn');}
+}
+
+async function dbLoad(key,fallback=[]){
+  if(!_db){
+    const l=localStorage.getItem(key);
+    return l?JSON.parse(l):fallback;
+  }
+  try{
+    const snap=await _db.ref(key).get();
+    if(snap.exists()){
+      const val=snap.val();
+      const arr=val&&typeof val==='object'&&!Array.isArray(val)?Object.values(val):Array.isArray(val)?val:fallback;
+      localStorage.setItem(key,JSON.stringify(arr));
+      return arr;
+    }
+    const l=localStorage.getItem(key);
+    return l?JSON.parse(l):fallback;
+  }catch(e){
+    console.error('Firebase load:',e);
+    const l=localStorage.getItem(key);
+    return l?JSON.parse(l):fallback;
+  }
+}
+
+// Firebase modal
+function openFbModal(){
+  if(!guardAdmin())return;
+  const cfg=getFbConfig();
+  sv('fbUrl',cfg.url||''); sv('fbKey',cfg.key||'');
+  document.getElementById('fbResult').style.display='none';
+  // Update status display
+  const banner=document.getElementById('fbStatusBanner');
+  const dot=document.getElementById('fbStatusDot');
+  const txt=document.getElementById('fbStatusText');
+  const cur=document.getElementById('fbCurrentStatus');
+  if(_db){
+    banner.style.background='rgba(34,197,94,.07)';
+    banner.style.borderColor='rgba(34,197,94,.25)';
+    dot.style.background='var(--grn)';
+    dot.style.boxShadow='0 0 6px var(--grn)';
+    txt.style.color='var(--grn)';
+    txt.textContent='Connected to Firebase — data shared with all users in real time';
+    cur.textContent='Connected to: '+(cfg.url||'—');
+    cur.style.color='var(--grn)';
+  } else {
+    banner.style.background='var(--s2)';
+    banner.style.borderColor='var(--bd)';
+    dot.style.background='var(--t2)';
+    dot.style.boxShadow='none';
+    txt.style.color='var(--t2)';
+    txt.textContent='Not connected — using browser storage only (data not shared)';
+    cur.textContent='No database configured. Data saved to browser only.';
+    cur.style.color='var(--t2)';
+  }
+  open_('fbOverlay');
+}
+function closeFbModal(){close_('fbOverlay');}
+
+async function testFb(){
+  const url=gv('fbUrl').trim(), key=gv('fbKey').trim();
+  if(!url||!key){showFbResult(false,'Enter both Database URL and API Key.');return;}
+  showFbResult(null,'Testing…');
+  try{
+    const r=await fetch(url.replace(/\/$/,'')+'/_test_conn.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:Date.now()})});
+    if(r.ok){showFbResult(true,'✓ Connected! Click Save & Connect.');}
+    else{showFbResult(false,'HTTP '+r.status+'. Make sure database is in Test Mode (rules allow read/write).');}
+  }catch(e){showFbResult(false,'Error: '+e.message+'. Check your Database URL.');}
+}
+
+function showFbResult(ok,msg){
+  const el=document.getElementById('fbResult');
+  el.textContent=msg; el.style.display='block';
+  el.className='fb-result '+(ok===true?'ok':ok===false?'fail':'');
+}
+
+async function saveFb(){
+  const url=gv('fbUrl').trim(), key=gv('fbKey').trim();
+  if(!url||!key){toast('Enter both Database URL and API Key','error');return;}
+  localStorage.setItem('fbConfig',JSON.stringify({url,key}));
+  _db=null;
+  firebase.apps.forEach(a=>{try{a.delete();}catch(e){}});
+  initFb();
+  closeFbModal();
+  toast('🔥 Firebase connected! Syncing data…','fire');
+  await loadAll();
+}
+
+function disconnectFb(){
+  if(!confirm('Disconnect Firebase? Data stays in localStorage only.'))return;
+  localStorage.removeItem('fbConfig');
+  _db=null; firebase.apps.forEach(a=>{try{a.delete();}catch(e){}});
+  setDbState(false); closeFbModal();
+  toast('Disconnected from Firebase');
+}
+
+
+
+// ═══════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════
+let orders=[], stock=[], contacts=[], slackHook='';
+let alertCfg={on:false,intMin:60,thr:3,email:true,emailOD:false,slack:false,wh:'',quiet:false,qFrom:'20:00',qTo:'08:00'};
+let sentLog={};
+let eOId=null, eSId=null, mOId=null, nId=null;
+let oSC='expectedDate',oSD='asc', sSC='partName',sSD='asc';
+let curTab='order', autoTmr=null;
+
+async function loadAll(){
+  setDbState(!!_db);
+  orders   = await dbLoad('orders');
+  stock    = await dbLoad('stock');
+  contacts = await dbLoad('contacts');
+  slackHook= localStorage.getItem('slackHook')||'';
+  alertCfg = JSON.parse(localStorage.getItem('alertCfg')||JSON.stringify(alertCfg));
+  sentLog  = JSON.parse(localStorage.getItem('sentLog')||'{}');
+  if(!orders.length&&!stock.length) seedDemo();
+  renderAll(); startAuto();
+}
+
+function renderAll(){renderOrders();renderStock();refreshBell();}
+
+// Date helpers
+function cD(d){if(!d)return'';let s=String(d).trim();if(s.includes('T'))s=s.split('T')[0];return s;}
+const fmt=d=>{const s=cD(d);if(!s)return'—';const p=s.split('-');return p.length===3?`${p[1]}/${p[2]}/${p[0]}`:s;};
+const t0=()=>{const t=new Date();t.setHours(0,0,0,0);return t;};
+const gSt=(d,thr=3)=>{const e=new Date(cD(d)||d);e.setHours(0,0,0,0);const n=Math.ceil((e-t0())/86400000);return n<0?'late':n<=thr?'soon':'ok';};
+const dLbl=d=>{const e=new Date(cD(d)||d);e.setHours(0,0,0,0);const n=Math.ceil((e-t0())/86400000);return n<0?Math.abs(n)+'d overdue':n===0?'Due today':n+'d left';};
+const gID=p=>p+'-'+String(Date.now()).slice(-6);
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+// Demo seed
+function seedDemo(){
+  const d=o=>{const t=new Date();t.setDate(t.getDate()+o);return t.toISOString().split('T')[0];};
+  orders=[
+    {id:'O-001',partName:'Main Power Cable',cableType:'Power',length:'25m',qty:'4',orderedDate:d(-10),expectedDate:d(-2),orderedBy:'J. Smith',email:'j.smith@co.com',slackId:'@jsmith',supplier:'CablesCo',poNumber:'PO-1001',notes:'Generator room'},
+    {id:'O-002',partName:'Fiber Patch Cord',cableType:'Fiber Optic',length:'3m',qty:'10',orderedDate:d(-5),expectedDate:d(1),orderedBy:'A. Jones',email:'a.jones@co.com',slackId:'@ajones',supplier:'FiberNet',poNumber:'PO-1002',notes:''},
+    {id:'O-003',partName:'Cat6 Ethernet Roll',cableType:'Ethernet',length:'100m',qty:'2',orderedDate:d(-3),expectedDate:d(5),orderedBy:'M. Lee',email:'m.lee@co.com',slackId:'U034LEE',supplier:'NetSupply',poNumber:'PO-1003',notes:'Server room'},
+    {id:'O-004',partName:'Control Signal Cable',cableType:'Control',length:'15m',qty:'6',orderedDate:d(-8),expectedDate:d(2),orderedBy:'J. Smith',email:'j.smith@co.com',slackId:'@jsmith',supplier:'IndustrialParts',poNumber:'PO-1004',notes:''},
+  ];
+  stock=[
+    {id:'S-001',partName:'Spare Cat5e Roll',cableType:'Ethernet',length:'50m',qty:'5',location:'Shelf A1',supplier:'NetSupply',partNo:'CAT5E-50M',addedBy:'J. Smith',addedDate:d(-30),notes:'Legacy use'},
+    {id:'S-002',partName:'Power Cable 3-Pin',cableType:'Power',length:'2m',qty:'12',location:'Shelf B3',supplier:'CablesCo',partNo:'PWR3-2M',addedBy:'R. Patel',addedDate:d(-20),notes:''},
+    {id:'S-003',partName:'RG59 Coax Spool',cableType:'Coaxial',length:'100m',qty:'2',location:'Bay 7',supplier:'CablesCo',partNo:'RG59-100',addedBy:'M. Lee',addedDate:d(-45),notes:'Legacy CCTV'},
+    {id:'S-004',partName:'Single Mode Fiber',cableType:'Fiber Optic',length:'10m',qty:'0',location:'Shelf A2',supplier:'FiberNet',partNo:'SMF-10M',addedBy:'A. Jones',addedDate:d(-15),notes:'Pre-terminated — OUT OF STOCK'},
+  ];
+}
+
+// ═══════════════════════════════════════════════════
+// TAB SWITCH
+// ═══════════════════════════════════════════════════
+function switchTab(t){
+  curTab=t;
+  document.getElementById('paneOrder').classList.toggle('active',t==='order');
+  document.getElementById('paneStock').classList.toggle('active',t==='stock');
+  document.getElementById('tabOrder').classList.toggle('active',t==='order');
+  document.getElementById('tabStock').classList.toggle('active',t==='stock');
+  const btn=document.getElementById('btnAdd');
+  if(t==='order'){btn.textContent='+ Add Part';btn.className='add-btn admin-only';btn.onclick=()=>openOrderModal(null);}
+  else{btn.textContent='+ Add Stock';btn.className='add-btn teal admin-only';btn.onclick=()=>openStockModal(null);}
+  if(role!=='admin')btn.style.display='none';
+}
+function addMain(){if(curTab==='order')openOrderModal(null);else openStockModal(null);}
+
+// ═══════════════════════════════════════════════════
+// RENDER ORDERS
+// ═══════════════════════════════════════════════════
+function oSort(c){if(oSC===c)oSD=oSD==='asc'?'desc':'asc';else{oSC=c;oSD='asc';}renderOrders();}
+function renderOrders(){
+  const q=(gv('srchOrder')||'').toLowerCase();
+  const fS=gv('fltrSt'); const fT=gv('fltrTyp');
+  let rows=orders.filter(p=>{
+    if(fS&&gSt(p.expectedDate)!==fS)return false;
+    if(fT&&p.cableType!==fT)return false;
+    if(q&&!`${p.partName} ${p.cableType} ${p.orderedBy} ${p.id} ${p.supplier}`.toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>{let av=a[oSC]||'',bv=b[oSC]||'';return oSD==='asc'?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));});
+  // stats
+  const late=orders.filter(p=>gSt(p.expectedDate)==='late').length;
+  const soon=orders.filter(p=>gSt(p.expectedDate)==='soon').length;
+  document.getElementById('stTotal').textContent=orders.length;
+  document.getElementById('stLate').textContent=late;
+  document.getElementById('stSoon').textContent=soon;
+  document.getElementById('stOk').textContent=orders.length-late-soon;
+  document.getElementById('cntOrder').textContent=orders.length;
+  // type filter
+  const types=[...new Set(orders.map(p=>p.cableType).filter(Boolean))].sort();
+  const tf=document.getElementById('fltrTyp'); const cv=tf.value;
+  tf.innerHTML='<option value="">All Cable Types</option>'+types.map(t=>`<option${t===cv?' selected':''}>${t}</option>`).join('');
+  const isA=role==='admin';
+  const tbody=document.getElementById('orderBody');
+  const empty=document.getElementById('orderEmpty');
+  if(!rows.length){tbody.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=rows.map(p=>{
+    const st=gSt(p.expectedDate); const dl=dLbl(p.expectedDate);
+    const sc=st==='late'?'var(--red)':st==='soon'?'var(--ylw)':'var(--t2)';
+    return`<tr>
+      <td><span class="pid">${esc(p.id)}</span></td>
+      <td><span class="pname">${esc(p.partName)}</span><span class="psub">${esc(p.supplier||'')}</span></td>
+      <td><span class="ctag">${esc(p.cableType)}</span></td>
+      <td class="mono">${esc(p.length||'—')}</td>
+      <td class="mono">${p.qty||'—'}</td>
+      <td class="mono">${fmt(p.orderedDate)}</td>
+      <td class="mono">${fmt(p.expectedDate)}<span class="days-lbl" style="color:${sc}">${dl}</span></td>
+      <td>${esc(p.orderedBy||'—')}<span class="psub">${esc(p.email||'')}</span></td>
+      <td><span class="status-badge ${st}">${st==='ok'?'On Track':st==='soon'?'Due Soon':'Overdue'}</span></td>
+      <td><div class="acts">
+        ${isA?`<button class="ab" onclick="openOrderModal('${p.id}')" title="Edit">✏️</button>`:''}
+        ${isA?`<button class="ab mov" onclick="openMoveModal('${p.id}')" title="Move to Stock">📦→🏪</button>`:''}
+        ${isA?`<button class="ab ntf" onclick="openNotify('${p.id}')" title="Notify">📣</button>`:''}
+        ${isA?`<button class="ab del" onclick="delOrder('${p.id}')" title="Delete">🗑</button>`:''}
+        ${!isA?'<span style="font-size:11px;color:var(--t2)">View only</span>':''}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER STOCK
+// ═══════════════════════════════════════════════════
+function sSort(c){if(sSC===c)sSD=sSD==='asc'?'desc':'asc';else{sSC=c;sSD='asc';}renderStock();}
+function renderStock(){
+  const q=(gv('srchStock')||'').toLowerCase();
+  const fT=gv('fltrStkTyp'); const fL=gv('fltrStkLoc');
+  let rows=stock.filter(s=>{
+    if(fT&&s.cableType!==fT)return false;
+    if(fL&&s.location!==fL)return false;
+    if(q&&!`${s.partName} ${s.cableType} ${s.location} ${s.id} ${s.addedBy} ${s.supplier}`.toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>{let av=a[sSC]||'',bv=b[sSC]||'';return sSD==='asc'?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));});
+  // stats
+  const locs=[...new Set(stock.map(s=>s.location).filter(Boolean))];
+  const types=[...new Set(stock.map(s=>s.cableType).filter(Boolean))];
+  const low=stock.filter(s=>Number(s.qty)<=2).length;
+  document.getElementById('stStkTotal').textContent=stock.length;
+  document.getElementById('stStkLow').textContent=low;
+  document.getElementById('stStkLoc').textContent=locs.length;
+  document.getElementById('stStkType').textContent=types.length;
+  document.getElementById('cntStock').textContent=stock.length;
+  // filters
+  const tf=document.getElementById('fltrStkTyp'); const cv=tf.value;
+  tf.innerHTML='<option value="">All Cable Types</option>'+types.sort().map(t=>`<option${t===cv?' selected':''}>${t}</option>`).join('');
+  const lf=document.getElementById('fltrStkLoc'); const cl=lf.value;
+  lf.innerHTML='<option value="">All Locations</option>'+locs.sort().map(l=>`<option${l===cl?' selected':''}>${l}</option>`).join('');
+  const isA=role==='admin';
+  const tbody=document.getElementById('stockBody');
+  const empty=document.getElementById('stockEmpty');
+  if(!rows.length){tbody.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=rows.map(s=>{
+    const q2=Number(s.qty)||0;
+    const qcls=q2===0?'out':q2<=2?'low':'';
+    return`<tr>
+      <td><span class="pid">${esc(s.id)}</span></td>
+      <td><span class="pname">${esc(s.partName)}</span><span class="psub">${esc(s.partNo||'')}</span></td>
+      <td><span class="ctag">${esc(s.cableType)}</span></td>
+      <td class="mono">${esc(s.length||'—')}</td>
+      <td><span class="qty-badge ${qcls}">${q2===0?'⚠ 0':q2<=2?'⚠ '+q2:q2}</span></td>
+      <td><span class="loc-tag">${esc(s.location||'—')}</span></td>
+      <td class="mono">${fmt(s.addedDate)}</td>
+      <td>${esc(s.addedBy||'—')}<span class="psub">${esc(s.supplier||'')}</span></td>
+      <td><div class="acts">
+        ${isA?`<button class="ab" onclick="openStockModal('${s.id}')" title="Edit">✏️</button>`:''}
+        ${isA?`<button class="ab del" onclick="delStock('${s.id}')" title="Delete">🗑</button>`:''}
+        ${s.notes?`<button class="ab" onclick="toast(${JSON.stringify('📝 '+s.notes)})" title="${esc(s.notes)}" style="font-size:11px">📝</button>`:''}
+        ${!isA?'<span style="font-size:11px;color:var(--t2)">View only</span>':''}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// ORDER CRUD
+// ═══════════════════════════════════════════════════
+function openOrderModal(id){
+  if(!guardAdmin())return; eOId=id;
+  document.getElementById('orderModalTitle').textContent=id?'Edit On-Order Part':'Add On-Order Part';
+  if(id){
+    const p=orders.find(x=>x.id===id);if(!p)return;
+    const std=['Coaxial','Ethernet','Fiber Optic','Power','Control','Signal','Data'];
+    sv('fPN',p.partName); sv('fCT',std.includes(p.cableType)?p.cableType:'Custom');
+    sv('fCTC',std.includes(p.cableType)?'':p.cableType);
+    sv('fLen',p.length||''); sv('fQty',p.qty||'');
+    sv('fOD',cD(p.orderedDate)); sv('fED',cD(p.expectedDate));
+    sv('fOB',p.orderedBy||''); sv('fEM',p.email||'');
+    sv('fSL',p.slackId||''); sv('fSup',p.supplier||'');
+    sv('fPO',p.poNumber||''); sv('fNote',p.notes||'');
+  }else{
+    ['fPN','fCTC','fLen','fQty','fED','fOB','fEM','fSL','fSup','fPO','fNote'].forEach(i=>sv(i,''));
+    sv('fCT',''); sv('fOD',new Date().toISOString().split('T')[0]);
+  }
+  open_('orderOverlay');
+}
+function closeOrderModal(){close_('orderOverlay');eOId=null;}
+async function saveOrder(){
+  const pn=gv('fPN').trim(), ctR=gv('fCT');
+  const ct=ctR==='Custom'?gv('fCTC').trim():ctR;
+  const ob=gv('fOB').trim(), od=gv('fOD'), ed=gv('fED');
+  if(!pn||!ct||!ob||!od||!ed){toast('Fill in all required (*) fields','error');return;}
+  const em=gv('fEM').trim(), sl=gv('fSL').trim();
+  if(ob&&em) autoSaveCt(ob,em,sl);
+  const p={id:eOId||gID('O'),partName:pn,cableType:ct,length:gv('fLen').trim(),qty:gv('fQty')||'1',orderedDate:od,expectedDate:ed,orderedBy:ob,email:em,slackId:sl,supplier:gv('fSup').trim(),poNumber:gv('fPO').trim(),notes:gv('fNote').trim()};
+  if(eOId){const i=orders.findIndex(x=>x.id===eOId);if(i>=0)orders[i]=p;}else orders.push(p);
+  await dbSave('orders',orders);
+  closeOrderModal(); renderOrders(); refreshBell();
+  toast(eOId?'✓ Order updated':'✓ Order added to On Order','ok');
+}
+async function delOrder(id){if(!guardAdmin())return;if(!confirm('Delete this order entry?'))return;orders=orders.filter(p=>p.id!==id);await dbSave('orders',orders);renderOrders();refreshBell();toast('Order deleted');}
+
+// ═══════════════════════════════════════════════════
+// STOCK CRUD
+// ═══════════════════════════════════════════════════
+function openStockModal(id){
+  if(!guardAdmin())return; eSId=id;
+  document.getElementById('stockModalTitle').textContent=id?'Edit Stock Item':'Add Stock Item';
+  if(id){
+    const s=stock.find(x=>x.id===id);if(!s)return;
+    const std=['Coaxial','Ethernet','Fiber Optic','Power','Control','Signal','Data'];
+    sv('sfPN',s.partName); sv('sfCT',std.includes(s.cableType)?s.cableType:'Custom');
+    sv('sfCTC',std.includes(s.cableType)?'':s.cableType);
+    sv('sfLen',s.length||''); sv('sfQty',s.qty||'0');
+    sv('sfLoc',s.location||''); sv('sfSup',s.supplier||'');
+    sv('sfPNo',s.partNo||''); sv('sfAB',s.addedBy||'');
+    sv('sfAD',cD(s.addedDate)); sv('sfNote',s.notes||'');
+  }else{
+    ['sfPN','sfCTC','sfLen','sfQty','sfLoc','sfSup','sfPNo','sfAB','sfNote'].forEach(i=>sv(i,''));
+    sv('sfCT',''); sv('sfAD',new Date().toISOString().split('T')[0]);
+  }
+  open_('stockOverlay');
+}
+function closeStockModal(){close_('stockOverlay');eSId=null;}
+async function saveStock(){
+  const pn=gv('sfPN').trim(), ctR=gv('sfCT');
+  const ct=ctR==='Custom'?gv('sfCTC').trim():ctR;
+  const loc=gv('sfLoc').trim(), qty=gv('sfQty');
+  if(!pn||!ct||!loc||qty===''){toast('Fill in Part Name, Cable Type, Location and Qty','error');return;}
+  const s={id:eSId||gID('S'),partName:pn,cableType:ct,length:gv('sfLen').trim(),qty,location:loc,supplier:gv('sfSup').trim(),partNo:gv('sfPNo').trim(),addedBy:gv('sfAB').trim(),addedDate:gv('sfAD'),notes:gv('sfNote').trim()};
+  if(eSId){const i=stock.findIndex(x=>x.id===eSId);if(i>=0)stock[i]=s;}else stock.push(s);
+  await dbSave('stock',stock);
+  closeStockModal(); renderStock();
+  toast(eSId?'✓ Stock updated':'✓ Added to In Stock','ok');
+}
+async function delStock(id){if(!guardAdmin())return;if(!confirm('Delete this stock item?'))return;stock=stock.filter(s=>s.id!==id);await dbSave('stock',stock);renderStock();toast('Stock item deleted');}
+
+// ═══════════════════════════════════════════════════
+// MOVE ORDER → STOCK
+// ═══════════════════════════════════════════════════
+function openMoveModal(id){
+  if(!guardAdmin())return; mOId=id;
+  const p=orders.find(x=>x.id===id);if(!p)return;
+  document.getElementById('movePartName').textContent=p.partName+' ('+p.id+')';
+  sv('mQty',p.qty||'1'); sv('mLoc',''); sv('mBy','');
+  sv('mDate',new Date().toISOString().split('T')[0]); sv('mNote','');
+  open_('moveOverlay');
+}
+function closeMoveModal(){close_('moveOverlay');mOId=null;}
+async function doMove(){
+  const loc=gv('mLoc').trim(), qty=gv('mQty');
+  if(!loc||qty===''){toast('Enter Location and Quantity','error');return;}
+  const p=orders.find(x=>x.id===mOId);if(!p)return;
+  // Check if exists in stock already
+  const ex=stock.find(s=>s.partName.toLowerCase()===p.partName.toLowerCase()&&s.cableType===p.cableType);
+  if(ex){
+    ex.qty=String(Number(ex.qty||0)+Number(qty));
+    if(loc)ex.location=loc;
+    toast('✓ Merged with existing stock ('+p.partName+' → '+ex.qty+' total)','ok');
+  }else{
+    stock.push({id:gID('S'),partName:p.partName,cableType:p.cableType,length:p.length,qty,location:loc,supplier:p.supplier||'',partNo:p.poNumber||'',addedBy:gv('mBy').trim(),addedDate:gv('mDate'),notes:gv('mNote').trim()});
+    toast('✓ '+p.partName+' moved to In Stock','ok');
+  }
+  orders=orders.filter(x=>x.id!==mOId);
+  await Promise.all([dbSave('orders',orders),dbSave('stock',stock)]);
+  closeMoveModal(); renderAll(); switchTab('stock');
+}
+
+// ═══════════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════════════
+function openNotify(id){
+  if(!guardAdmin())return; nId=id;
+  const p=orders.find(x=>x.id===id);if(!p)return;
+  const st=gSt(p.expectedDate);
+  document.getElementById('notifyTitle').textContent='📣 Notify: '+p.partName;
+  sv('nTo',p.email||'');
+  sv('nSubj',(st==='late'?'🚨 OVERDUE: ':'⚠️ Due Soon: ')+p.partName+' — Parts Tracker');
+  sv('nBody',buildEmail(p)); sv('nWH',slackHook||''); sv('nTgt',p.slackId||''); sv('nSlBody',buildSlack(p));
+  switchNTab('email'); open_('notifyOverlay');
+}
+function closeNotify(){close_('notifyOverlay');nId=null;}
+function switchNTab(t){
+  ['email','slack'].forEach(x=>{
+    document.getElementById('nt-'+x).classList.toggle('active',x===t);
+    document.getElementById('np-'+x).classList.toggle('active',x===t);
+  });
+}
+function buildEmail(p){
+  const st=gSt(p.expectedDate);
+  return `Hi ${p.orderedBy||'Team'},\n\n${st==='late'?'🚨 OVERDUE DELIVERY ALERT':'⚠️ DELIVERY DUE SOON'}\n\nPart: ${p.partName}\nCable Type: ${p.cableType}  |  Length: ${p.length||'N/A'}  |  Qty: ${p.qty||'N/A'}\nPO Number: ${p.poNumber||'N/A'}  |  Supplier: ${p.supplier||'N/A'}\nOrdered: ${fmt(p.orderedDate)}  |  Expected: ${fmt(p.expectedDate)}\nStatus: ${dLbl(p.expectedDate)}${p.notes?'\nNotes: '+p.notes:''}\n\nPlease follow up with the supplier.\n\n— Parts Tracker`;
+}
+function buildSlack(p){
+  const st=gSt(p.expectedDate),ic=st==='late'?':rotating_light:':':warning:';
+  return `${ic} *${st==='late'?'OVERDUE':'DUE SOON'}: ${p.partName}*\n>${p.cableType}  |  ${p.length||'N/A'}  |  Qty: ${p.qty||'N/A'}\n>Expected: ${fmt(p.expectedDate)} — ${dLbl(p.expectedDate)}\n>PO: ${p.poNumber||'N/A'}  |  Supplier: ${p.supplier||'N/A'}`;
+}
+function sendEmail(){
+  window.open('mailto:'+encodeURIComponent(gv('nTo'))+'?subject='+encodeURIComponent(gv('nSubj'))+'&body='+encodeURIComponent(gv('nBody')));
+}
+async function sendSlack(){
+  const wh=gv('nWH').trim(),msg=gv('nSlBody').trim();
+  if(!wh){toast('Enter a Slack Webhook URL','error');return;}
+  if(wh)localStorage.setItem('slackHook',slackHook=wh);
+  try{
+    await fetch(wh,{method:'POST',body:JSON.stringify({text:msg}),headers:{'Content-Type':'application/json'}});
+    toast('Slack message sent!','ok');
+  }catch(e){
+    navigator.clipboard.writeText(msg);
+    toast('CORS blocked — message copied to clipboard','warn');
+  }
+  closeNotify();
+}
+function copyMsg(t){
+  const val=gv(t==='email'?'nBody':'nSlBody');
+  navigator.clipboard.writeText(val).then(()=>toast('Copied!')).catch(()=>toast('Copy failed','error'));
+}
+
+// ═══════════════════════════════════════════════════
+// ALERT BELL
+// ═══════════════════════════════════════════════════
+function refreshBell(){
+  const al=orders.filter(p=>gSt(p.expectedDate,alertCfg.thr)!=='ok');
+  const bc=document.getElementById('bellCount');
+  bc.textContent=al.length; bc.style.display=al.length?'flex':'none';
+  document.getElementById('npCount').textContent=al.length?`(${al.length})`:'';
+  const list=document.getElementById('npList');
+  if(!al.length){list.innerHTML='<div class="no-alerts">✓ All parts are on track</div>';return;}
+  const isA=role==='admin';
+  list.innerHTML=al.map(p=>{
+    const st=gSt(p.expectedDate,alertCfg.thr);
+    return`<div class="np-item">
+      <div class="np-dot ${st}"></div>
+      <div>
+        <div class="np-name">${esc(p.partName)}</div>
+        <div class="np-meta">${esc(p.cableType)} · ${fmt(p.expectedDate)} · ${dLbl(p.expectedDate)}<br>Ordered by ${esc(p.orderedBy||'?')}</div>
+        ${isA?`<div class="np-acts">
+          ${p.email?`<button class="np-btn em" onclick="openNotify('${p.id}')">📧 Email</button>`:''}
+          ${p.slackId?`<button class="np-btn sl" onclick="openNotify('${p.id}')">💬 Slack</button>`:''}
+        </div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleBell(){document.getElementById('notifPanel').classList.toggle('open');}
+
+// ═══════════════════════════════════════════════════
+// AUTO-ALERT ENGINE
+// ═══════════════════════════════════════════════════
+function openAutoConfig(){
+  if(!guardAdmin())return;
+  document.getElementById('cfgOn').checked=alertCfg.on;
+  document.getElementById('cfgInt').value=alertCfg.intMin||60;
+  document.getElementById('cfgThr').value=alertCfg.thr||3;
+  document.getElementById('cfgEM').checked=alertCfg.email!==false;
+  document.getElementById('cfgEMO').checked=!!alertCfg.emailOD;
+  document.getElementById('cfgSL').checked=!!alertCfg.slack;
+  sv('cfgWH',alertCfg.wh||'');
+  document.getElementById('cfgQ').checked=!!alertCfg.quiet;
+  sv('cfgQF',alertCfg.qFrom||'20:00'); sv('cfgQU',alertCfg.qTo||'08:00');
+  open_('autoOverlay');
+}
+function closeAutoConfig(){close_('autoOverlay');}
+function saveAutoConfig(){
+  alertCfg={on:document.getElementById('cfgOn').checked,intMin:parseInt(gv('cfgInt'))||60,thr:parseInt(gv('cfgThr'))||3,email:document.getElementById('cfgEM').checked,emailOD:document.getElementById('cfgEMO').checked,slack:document.getElementById('cfgSL').checked,wh:gv('cfgWH').trim(),quiet:document.getElementById('cfgQ').checked,qFrom:gv('cfgQF'),qTo:gv('cfgQU')};
+  localStorage.setItem('alertCfg',JSON.stringify(alertCfg));
+  closeAutoConfig(); startAuto(); refreshBell();
+  const ap=document.getElementById('autoPillBtn');
+  const al=document.getElementById('autoPillLbl');
+  const dot=ap?ap.querySelector('.db-dot'):null;
+  if(ap&&al&&dot){
+    if(alertCfg.on){ap.style.borderColor='var(--grn)';ap.style.color='var(--grn)';dot.style.background='var(--grn)';al.textContent='Auto On · '+alertCfg.intMin+'m';}
+    else{ap.style.borderColor='';ap.style.color='';dot.style.background='var(--t2)';al.textContent='Auto Off';}
+  }
+  toast('Auto-alert settings saved','ok');
+}
+function stopAuto(){if(autoTmr){clearInterval(autoTmr);autoTmr=null;}}
+function startAuto(){stopAuto();if(!alertCfg.on)return;runAlerts();autoTmr=setInterval(runAlerts,alertCfg.intMin*60000);}
+function inQuiet(){
+  if(!alertCfg.quiet)return false;
+  const n=new Date(),c=n.getHours()*60+n.getMinutes();
+  const [fh,fm]=alertCfg.qFrom.split(':').map(Number);
+  const [uh,um]=alertCfg.qTo.split(':').map(Number);
+  const f=fh*60+fm,u=uh*60+um;
+  return f>u?c>=f||c<u:c>=f&&c<u;
+}
+function runAlerts(){
+  if(inQuiet())return;
+  const today=new Date().toISOString().split('T')[0];
+  orders.forEach(p=>{
+    const st=gSt(p.expectedDate,alertCfg.thr);
+    if(st==='ok')return;
+    if(alertCfg.emailOD&&st!=='late')return;
+    const key=`${p.id}_${st}_${today}`;
+    if(sentLog[key])return;
+    if(alertCfg.email&&p.email) window.open('mailto:'+encodeURIComponent(p.email)+'?subject='+encodeURIComponent((st==='late'?'🚨 OVERDUE: ':'⚠️ Due Soon: ')+p.partName)+'&body='+encodeURIComponent(buildEmail(p)));
+    if(alertCfg.slack&&alertCfg.wh) fetch(alertCfg.wh,{method:'POST',body:JSON.stringify({text:buildSlack(p)}),headers:{'Content-Type':'application/json'}}).catch(()=>{});
+    sentLog[key]=true;
+  });
+  localStorage.setItem('sentLog',JSON.stringify(sentLog));
+}
+
+// ═══════════════════════════════════════════════════
+// CONTACTS
+// ═══════════════════════════════════════════════════
+function openContacts(){
+  if(!guardAdmin())return;
+  contacts=JSON.parse(localStorage.getItem('contacts')||'[]');
+  renderCtList(); sv('gWH',localStorage.getItem('slackHook')||'');
+  open_('contactsOverlay');
+}
+function closeContacts(){close_('contactsOverlay');}
+function renderCtList(){
+  document.getElementById('ctList').innerHTML=contacts.map((c,i)=>`
+    <div class="ct-row">
+      <input type="text" value="${esc(c.name)}" oninput="contacts[${i}].name=this.value" placeholder="Name" style="font-size:12px;padding:7px 10px;">
+      <input type="email" value="${esc(c.email)}" oninput="contacts[${i}].email=this.value" placeholder="Email" style="font-size:12px;padding:7px 10px;">
+      <input type="text" value="${esc(c.slackId||'')}" oninput="contacts[${i}].slackId=this.value" placeholder="@handle" style="font-size:12px;padding:7px 10px;">
+      <button class="del-ct" onclick="rmCt(${i})">✕</button>
+    </div>`).join('');
+}
+function addCtRow(){contacts.push({name:'',email:'',slackId:''});renderCtList();}
+function rmCt(i){contacts.splice(i,1);renderCtList();}
+async function saveContacts(){
+  slackHook=gv('gWH').trim();
+  localStorage.setItem('slackHook',slackHook);
+  await dbSave('contacts',contacts);
+  closeContacts(); toast('Contacts saved','ok');
+}
+function autoFill(){
+  const n=gv('fOB').trim().toLowerCase();
+  const m=contacts.find(c=>c.name.toLowerCase()===n);
+  if(m){if(m.email)sv('fEM',m.email);if(m.slackId)sv('fSL',m.slackId);}
+}
+function autoSaveCt(name,email,slackId){
+  if(!contacts.find(c=>c.name.toLowerCase()===name.toLowerCase())) contacts.push({name,email,slackId});
+}
+
+// ═══════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════
+const gv=id=>document.getElementById(id)?.value||'';
+const sv=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val;};
+const show=(id,d='block')=>{const el=document.getElementById(id);if(el)el.style.display=d;};
+const hide=id=>{const el=document.getElementById(id);if(el)el.style.display='none';};
+const open_=id=>document.getElementById(id)?.classList.add('open');
+const close_=id=>document.getElementById(id)?.classList.remove('open');
+
+function hOvr(e,id){
+  if(e.target!==document.getElementById(id))return;
+  const map={orderOverlay:closeOrderModal,stockOverlay:closeStockModal,moveOverlay:closeMoveModal,notifyOverlay:closeNotify,autoOverlay:closeAutoConfig,contactsOverlay:closeContacts,fbOverlay:closeFbModal};
+  if(map[id])map[id]();
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#notifPanel')&&!e.target.closest('.bell-wrap'))document.getElementById('notifPanel').classList.remove('open');});
+
+function toast(msg,type='def'){
+  const c=document.getElementById('toastC');
+  const t=document.createElement('div');
+  t.className='toast '+type; t.textContent=msg; c.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300);},3500);
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  initFb();  // auto-connect if previously configured
+  // loginScreen is visible by default (display:flex in HTML)
+});
+</script>
+</body>
+</html>
